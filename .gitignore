@@ -1,0 +1,17 @@
+﻿# 环境变量与密钥
+.env
+
+# Python 虚拟环境
+venv/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 数据库文件（本地生成）
+*.db
+
+# 数据与日志目录（本地生成）
+data/
+logs/

@@ -1,0 +1,8 @@
+﻿feedparser
+requests
+beautifulsoup4
+openai
+python-dotenv
+schedule
+flask
+jinja2
