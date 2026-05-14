@@ -23,6 +23,12 @@ if not logger.handlers:
     logger.setLevel(logging.INFO)
 
 
+def _get_weekday_cn(dt):
+    """返回中文星期几"""
+    weekdays = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
+    return weekdays[dt.weekday()]
+
+
 def _get_yesterday_range():
     """获取昨天 00:00:00 到 23:59:59 的时间范围"""
     yesterday = datetime.now() - timedelta(days=1)
@@ -85,6 +91,12 @@ def generate_yesterday_digest(sub_id):
         return {"error": f"subscription {sub_id} not found"}
 
     sub = dict(row)
+    now = datetime.now()
+    yesterday_dt = now - timedelta(days=1)
+    today_str = now.strftime("%Y-%m-%d")
+    yesterday_str = yesterday_dt.strftime("%Y-%m-%d")
+    weekday_str = _get_weekday_cn(now)
+
     start, end, date_str = _get_yesterday_range()
     logger.info(f"生成 {date_str} 的 digest，订阅: {sub['keyword']}")
 
@@ -92,7 +104,7 @@ def generate_yesterday_digest(sub_id):
     contents = _query_high_relevance_contents(cursor, sub_id, start, end)
     logger.info(f"高分内容数: {len(contents)}")
 
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now_str = now.strftime("%Y-%m-%d %H:%M:%S")
 
     if not contents:
         # 空数据：不调 LLM，直接写入默认值
@@ -104,8 +116,8 @@ def generate_yesterday_digest(sub_id):
         # 构造 highlights_json（从真实数据）
         highlights_json = _build_highlights_json(contents)
 
-        # 调 AI 生成趋势和值得关注
-        ai_result = ai_generate_daily_digest(sub, contents)
+        # 调 AI 生成趋势和值得关注，传入真实日期
+        ai_result = ai_generate_daily_digest(sub, contents, today_str, yesterday_str, weekday_str)
         trend_text = ai_result["trend_text"]
         watchlist_text = ai_result["watchlist_text"]
         logger.info("AI digest 生成完成")
@@ -145,13 +157,19 @@ def generate_today_digest_for_test(sub_id):
         return {"error": f"subscription {sub_id} not found"}
 
     sub = dict(row)
+    now = datetime.now()
+    yesterday_dt = now - timedelta(days=1)
+    today_str = now.strftime("%Y-%m-%d")
+    yesterday_str = yesterday_dt.strftime("%Y-%m-%d")
+    weekday_str = _get_weekday_cn(now)
+
     start, end, date_str = _get_today_range()
     logger.info(f"[测试] 生成 {date_str} 的 digest，订阅: {sub['keyword']}")
 
     contents = _query_high_relevance_contents(cursor, sub_id, start, end)
     logger.info(f"[测试] 高分内容数: {len(contents)}")
 
-    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    now_str = now.strftime("%Y-%m-%d %H:%M:%S")
 
     if not contents:
         trend_text = "昨日无重要进展"
@@ -160,7 +178,7 @@ def generate_today_digest_for_test(sub_id):
         logger.info("测试] 无高分内容，跳过 LLM")
     else:
         highlights_json = _build_highlights_json(contents)
-        ai_result = ai_generate_daily_digest(sub, contents)
+        ai_result = ai_generate_daily_digest(sub, contents, today_str, yesterday_str, weekday_str)
         trend_text = ai_result["trend_text"]
         watchlist_text = ai_result["watchlist_text"]
         logger.info("测试] AI digest 生成完成")
