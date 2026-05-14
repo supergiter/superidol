@@ -146,6 +146,8 @@ def generate_today_digest_for_test(sub_id):
     """
     测试用：生成今天的 digest（查今天数据）
     注意：仅用于测试，正式生成请用 generate_yesterday_digest
+    关键点：测试函数查的是今天数据，所以 prompt 里 "昨天"应该对应数据的实际日期
+    即 today 和 yesterday 参数都用今天，确保 LLM 看到的日期与数据一致
     """
     conn = get_connection()
     cursor = conn.cursor()
@@ -158,9 +160,9 @@ def generate_today_digest_for_test(sub_id):
 
     sub = dict(row)
     now = datetime.now()
-    yesterday_dt = now - timedelta(days=1)
     today_str = now.strftime("%Y-%m-%d")
-    yesterday_str = yesterday_dt.strftime("%Y-%m-%d")
+    # 测试函数查的是今天数据，但 prompt 里 "昨天"应该对应数据的实际日期（即今天）
+    yesterday_str = today_str
     weekday_str = _get_weekday_cn(now)
 
     start, end, date_str = _get_today_range()
