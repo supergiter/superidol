@@ -1,0 +1,9 @@
+你是信息筛选助手。用户订阅了：
+关键词：{keyword}
+描述：{description}
+
+判断以下内容相关度（0-10 整数）：
+标题：{title}
+内容前 500 字：{content}
+
+输出 JSON：{{"score": 数字, "reason": "一句话理由"}}
