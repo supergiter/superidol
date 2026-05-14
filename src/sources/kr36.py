@@ -1,16 +1,23 @@
-# 36氯 RSS 抓取模块
-# 功能：抓取 36氯官方 RSS，返回标准化的 dict 列表
+# 36氪 RSS 抓取模块
+# 功能：抓取 36氪官方 RSS，返回标准化的 dict 列表
+# 注意：'氪' 字易与'氯' 混淆，修改时请仔细核对
 
 import feedparser
 import requests
 import html
 import re
+import sys
+import os
+
+# 引入通用工具
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from utils import clean_html
 
 
 def fetch_kr36():
     """
-    抓取 36氯 RSS，返回标准化的内容列表
-    
+    抓取 36氪 RSS，返回标准化的内容列表
+
     Returns:
         list[dict]: 每个 dict 包含 source, source_url, title, raw_content, author, published_at
     """
@@ -29,27 +36,30 @@ def fetch_kr36():
 
     results = []
     for entry in feed.entries:
-        # 标题：解码 HTML 实体，去掉首尾空白
-        title = html.unescape(entry.get("title", "")).strip()
+        # 标题：先解码 HTML 实体，再清洗 HTML 标签
+        title_raw = html.unescape(entry.get("title", "")).strip()
+        title = clean_html(title_raw)
 
         # 链接：直接取 link，不做处理
         link = entry.get("link", "")
 
-        # 作者：可能缺失
+        # 作者：可能缺失，清洗 HTML
         author = entry.get("author", None)
-        if author and not author.strip():
-            author = None
+        if author:
+            author = clean_html(author).strip()
+            if not author:
+                author = None
 
         # 发布时间：转换为 ISO 8601 格式（去掉时区）
         published_raw = entry.get("published", None)
         published_at = _normalize_time(published_raw)
 
-        # 原始内容：优先用 summary，次之 description
+        # 原始内容：优先用 summary，次之 description，清洗 HTML
         raw = entry.get("summary", entry.get("description", ""))
-        raw_content = html.unescape(raw).strip()
+        raw_content = clean_html(raw)
 
         results.append({
-            "source": "36氯",
+            "source": "36氪",
             "source_url": link,
             "title": title,
             "raw_content": raw_content,
@@ -57,13 +67,17 @@ def fetch_kr36():
             "published_at": published_at,
         })
 
+    # 防御：确保 source 字段没被污染
+    assert all(item['source'] == '36氪' for item in results), \
+        "source field corrupted, expected '36氪'"
+
     return results
 
 
 def _normalize_time(raw):
     """
     将 RSS 时间字符串转换为不带时区的 ISO 8601 格式
-    
+
     例如："2026-05-14 14:45:15  +0800" -> "2026-05-14 14:45:15"
     """
     if not raw:
