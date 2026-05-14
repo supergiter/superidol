@@ -1,0 +1,12 @@
+{% for content in contents %}
+<a class="content-item" href="{{ content.source_url }}" target="_blank" rel="noopener">
+    <div class="content-row-top">
+        <span class="content-source">[{{ content.source }}]</span>
+        <span class="content-title">{{ content.title }}</span>
+    </div>
+    {% if content.display_summary %}
+    <div class="content-summary">{{ content.display_summary }}</div>
+    {% endif %}
+    <div class="content-time">{{ content.fetched_at | relative_time }}</div>
+</a>
+{% endfor %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block main %}
+{% if not current_sub %}
+<!-- 无订阅空状态 -->
+<div class="empty-state">
+    <h2>欢迎使用 Radar</h2>
+    <p>订阅你关心的关键词，让信息主动找你</p>
+    <button class="btn-primary btn-large" id="btn-create-first-sub">+ 创建第一个订阅</button>
+</div>
+{% else %}
+<!-- 每日汇总卡片 -->
+{% include "components/digest.html" %}
+
+<!-- 内容列表标题栏 -->
+<div class="content-list-header">
+    <span class="content-count">
+        {% if debug_mode %}全部内容（调试模式）{% else %}昨日内容{% endif %} · {{ contents|length }} 条
+    </span>
+    <span class="content-sort">按时间</span>
+</div>
+
+<!-- 内容列表 -->
+<div class="content-list">
+    {% include "components/item.html" %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body data-theme="light">
+    <div class="app-shell">
+        <!-- ========== 左侧边栏 ========== -->
+        <aside class="sidebar">
+            <!-- Logo 区 -->
+            <div class="sidebar-header">
+                <span class="logo">Radar</span>
+                <span class="shortcut">&#x2318;K</span>
+            </div>
+
+            <!-- 订阅列表 -->
+            <nav class="subscription-nav">
+                <div class="nav-section-title">订阅</div>
+                <ul class="subscription-list">
+                    {% for sub in subscriptions %}
+                    <li class="sub-item {% if sub_id == sub.sub_id %}active{% endif %}">
+                        <a href="{{ url_for('subscription_page', sub_id=sub.sub_id) }}" class="sub-link">
+                            <span class="sub-indicator"></span>
+                            <span class="sub-name">{{ sub.keyword }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <button class="btn-new-sub">+ 新建订阅</button>
+            </nav>
+
+            <!-- 底部操作 -->
+            <div class="sidebar-footer">
+                <button class="footer-btn">
+                    <span>&#x2699;</span> 设置
+                </button>
+                <button class="footer-btn" id="theme-toggle">
+                    <span>&#x25d0;</span> 深色模式
+                </button>
+            </div>
+        </aside>
+
+        <!-- ========== 主内容区 ========== -->
+        <div class="main-area">
+            <!-- 顶部栏 -->
+            <header class="topbar">
+                <h1 class="topbar-title">
+                    {% if current_sub %}{{ current_sub.keyword }}{% else %}Radar{% endif %}
+                </h1>
+                <div class="topbar-actions">
+                    <button class="btn-refresh">
+                        <span>&#x21bb;</span> 刷新
+                    </button>
+                    <button class="btn-more">
+                        <span>&#x22ee;</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- 主区内容 -->
+            <main class="main-content">
+                {% block main %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- ========== 模态框（默认隐藏） ========== -->
+    <div class="modal-overlay" id="modal-overlay" style="display: none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">新建订阅</h2>
+                <button class="modal-close" id="modal-close">&#xd7;</button>
+            </div>
+            <div class="modal-body">
+                <!-- 内容后续批次添加 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== Toast 容器 ========== -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

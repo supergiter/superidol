@@ -1,0 +1,61 @@
+<!-- 每日汇总卡片 -->
+{% if digest and (digest.trend_text or digest.highlights) %}
+<div class="digest-card" data-sub-id="{{ sub_id }}">
+    <div class="digest-header">
+        <div class="digest-title">
+            <span class="digest-icon">&#x1f4c5;</span>
+            <span class="digest-date">{{ digest.digest_date }}</span>
+            <span class="digest-label">每日汇总</span>
+        </div>
+        <button class="digest-toggle" data-sub-id="{{ sub_id }}">
+            <span class="toggle-text">收起</span>
+            <span class="toggle-icon">&#x25b2;</span>
+        </button>
+    </div>
+
+    <div class="digest-body">
+        {% if digest.trend_text %}
+        <div class="digest-section">
+            <h4 class="section-title">趋势</h4>
+            <p class="section-text">{{ digest.trend_text }}</p>
+        </div>
+        {% endif %}
+
+        {% if digest.highlights %}
+        <div class="digest-section">
+            <h4 class="section-title">重点</h4>
+            <ul class="highlight-list">
+                {% for h in digest.highlights %}
+                <li class="highlight-item">
+                    <span class="bullet">&#x2022;</span>
+                    <span class="highlight-source">[{{ h.source }}]</span>
+                    <span class="highlight-text">{{ h.title }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if digest.watchlist_text %}
+        <div class="digest-section">
+            <h4 class="section-title">值得关注</h4>
+            <p class="section-text">{{ digest.watchlist_text | normalize_bullets }}</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<!-- 空 digest 状态 -->
+<div class="digest-card digest-empty" data-sub-id="{{ sub_id }}">
+    <div class="digest-header">
+        <div class="digest-title">
+            <span class="digest-icon">&#x1f4c5;</span>
+            <span class="digest-date">{{ digest.digest_date if digest else '昨日' }}</span>
+            <span class="digest-label">每日汇总</span>
+        </div>
+    </div>
+    <div class="digest-body empty">
+        <p class="empty-text">昨日无重要进展</p>
+    </div>
+</div>
+{% endif %}
