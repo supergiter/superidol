@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 # 添加 src 到路径，方便导入 db 等模块
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from flask import Flask, render_template, redirect, url_for
+from flask import Flask, render_template, redirect, url_for, request, jsonify
 from dotenv import load_dotenv
 from db import get_connection
 
@@ -103,12 +103,18 @@ def _get_subscription(sub_id):
 
 
 def _get_latest_digest(sub_id):
-    """获取指定订阅的最新 digest"""
+    """获取指定订阅的最新 digest
+    从 daily_digests 表读取趋势、亮点、进度、技术线索、延伸阅读等字段，
+    做 JSON 解析和 None 安全处理，返回模板可直接用的 dict。
+    """
     conn = get_connection()
     cursor = conn.cursor()
+    # 新增 core_progress_json / tech_thread_text / further_reading_json 三个字段
     cursor.execute(
         """
-        SELECT digest_id, digest_date, trend_text, highlights_json, watchlist_text
+        SELECT digest_id, digest_date,
+               trend_text, highlights_json, watchlist_text,
+               core_progress_json, tech_thread_text, further_reading_json
         FROM daily_digests
         WHERE sub_id = ?
         ORDER BY digest_date DESC, digest_id DESC
@@ -118,15 +124,49 @@ def _get_latest_digest(sub_id):
     )
     row = cursor.fetchone()
     conn.close()
+
     if not row:
         return None
+
     digest = dict(row)
+
+    # highlights: 保留原逻辑，JSON 解析
     try:
         digest["highlights"] = json.loads(digest.get("highlights_json", "[]"))
     except (json.JSONDecodeError, TypeError):
         digest["highlights"] = []
-    return digest
 
+    # trend_text / watchlist_text: None 时给空字符串
+    digest["trend_text"] = digest.get("trend_text") or ""
+    digest["watchlist_text"] = digest.get("watchlist_text") or ""
+
+    # core_progress: JSON 解析，None 时给空列表
+    cp_raw = digest.get("core_progress_json")
+    if cp_raw is None:
+        digest["core_progress"] = []
+    else:
+        try:
+            digest["core_progress"] = json.loads(cp_raw)
+        except (json.JSONDecodeError, TypeError):
+            digest["core_progress"] = []
+
+    # tech_thread: 纯文本，None 时给空字符串
+    digest["tech_thread"] = digest.get("tech_thread_text") or ""
+
+    # further_reading: JSON 解析，None 时给空列表
+    fr_raw = digest.get("further_reading_json")
+    if fr_raw is None:
+        digest["further_reading"] = []
+    else:
+        try:
+            digest["further_reading"] = json.loads(fr_raw)
+        except (json.JSONDecodeError, TypeError):
+            digest["further_reading"] = []
+
+    # has_new_structure: 新 digest 才有 core_progress_json 字段
+    digest["has_new_structure"] = digest.get("core_progress_json") is not None
+
+    return digest
 
 def _get_subscription_contents(sub_id):
     """获取订阅下的内容列表
@@ -214,6 +254,46 @@ def subscription_page(sub_id):
         debug_mode=DEBUG_SHOW_ALL_CONTENTS
     )
 
+@app.route("/api/subscriptions", methods=["POST"])
+def create_subscription():
+    """创建新订阅
+    接收 JSON: {"keyword": "...", "description": "..."}
+    校验 keyword 非空且 ≤30 字符，description ≤200 字符
+    成功后返回 201 + {"status": "ok", "sub_id": ...}
+    """
+    # 解析 JSON 请求体
+    data = request.get_json(silent=True)
+    if data is None:
+        return jsonify({"status": "error", "message": "请求格式错误"}), 400
+
+    # keyword 校验
+    keyword = data.get("keyword", "").strip()
+    if not keyword:
+        return jsonify({"status": "error", "message": "关键词不能为空"}), 400
+    if len(keyword) > 30:
+        return jsonify({"status": "error", "message": "关键词最长 30 个字符"}), 400
+
+    # description 校验（允许为空）
+    description = data.get("description", "").strip()
+    if len(description) > 200:
+        return jsonify({"status": "error", "message": "描述最长 200 个字符"}), 400
+
+    # 写入数据库
+    try:
+        with get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO subscriptions (keyword, description, is_active, created_at) VALUES (?, ?, 1, datetime('now', 'localtime'));",
+                (keyword, description)
+            )
+            new_id = cursor.lastrowid
+        return jsonify({"status": "ok", "sub_id": new_id}), 201
+    except Exception as e:
+        # 数据库写入失败：记日志并返回 500
+        import traceback
+        print(f"[create_subscription] DB write error: {e}")
+        traceback.print_exc()
+        return jsonify({"status": "error", "message": "服务器错误"}), 500
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
