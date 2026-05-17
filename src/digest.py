@@ -44,7 +44,7 @@ def _get_today_range():
 
 
 def _query_high_relevance_contents(cursor, sub_id, start, end):
-    """查询指定日期范围内 score≥7 的内容，按 fetched_at 排序"""
+    """查询指定日期范围内 score>=7 的内容，按 fetched_at 排序"""
     cursor.execute("""
         SELECT c.title, c.source, c.one_line_summary, c.source_url, c.fetched_at
         FROM contents c
@@ -107,27 +107,26 @@ def generate_yesterday_digest(sub_id):
     now_str = now.strftime("%Y-%m-%d %H:%M:%S")
 
     if not contents:
-        # 空数据：不调 LLM，直接写入默认值
-        trend_text = "昨日无重要进展"
-        highlights_json = "[]"
-        watchlist_text = ""
+        # 空数据：不调 LLM，直接写入空值
+        core_progress_json = "[]"
+        tech_thread_text = ""
+        further_reading_json = "[]"
         logger.info("无高分内容，跳过 LLM")
     else:
-        # 构造 highlights_json（从真实数据）
-        highlights_json = _build_highlights_json(contents)
-
-        # 调 AI 生成趋势和值得关注，传入真实日期
+        # 调 AI 生成新结构 digest
         ai_result = ai_generate_daily_digest(sub, contents, today_str, yesterday_str, weekday_str)
-        trend_text = ai_result["trend_text"]
-        watchlist_text = ai_result["watchlist_text"]
+        core_progress_json = json.dumps(ai_result["core_progress"], ensure_ascii=False)
+        tech_thread_text = ai_result["tech_thread"]
+        further_reading_json = json.dumps(ai_result["further_reading"], ensure_ascii=False)
         logger.info("AI digest 生成完成")
 
-    # 写入数据库（同一天覆盖旧数据）
+    # 写入数据库：新字段写入新列，旧列留 NULL
     cursor.execute("""
         INSERT OR REPLACE INTO daily_digests
-        (sub_id, digest_date, trend_text, highlights_json, watchlist_text, generated_at)
-        VALUES (?, ?, ?, ?, ?, ?);
-    """, (sub_id, date_str, trend_text, highlights_json, watchlist_text, now_str))
+        (sub_id, digest_date, trend_text, highlights_json, watchlist_text,
+         core_progress_json, tech_thread_text, further_reading_json, generated_at)
+        VALUES (?, ?, NULL, NULL, NULL, ?, ?, ?, ?);
+    """, (sub_id, date_str, core_progress_json, tech_thread_text, further_reading_json, now_str))
     conn.commit()
 
     digest_id = cursor.lastrowid
@@ -174,22 +173,23 @@ def generate_today_digest_for_test(sub_id):
     now_str = now.strftime("%Y-%m-%d %H:%M:%S")
 
     if not contents:
-        trend_text = "昨日无重要进展"
-        highlights_json = "[]"
-        watchlist_text = ""
-        logger.info("测试] 无高分内容，跳过 LLM")
+        core_progress_json = "[]"
+        tech_thread_text = ""
+        further_reading_json = "[]"
+        logger.info("[测试] 无高分内容，跳过 LLM")
     else:
-        highlights_json = _build_highlights_json(contents)
         ai_result = ai_generate_daily_digest(sub, contents, today_str, yesterday_str, weekday_str)
-        trend_text = ai_result["trend_text"]
-        watchlist_text = ai_result["watchlist_text"]
-        logger.info("测试] AI digest 生成完成")
+        core_progress_json = json.dumps(ai_result["core_progress"], ensure_ascii=False)
+        tech_thread_text = ai_result["tech_thread"]
+        further_reading_json = json.dumps(ai_result["further_reading"], ensure_ascii=False)
+        logger.info("[测试] AI digest 生成完成")
 
     cursor.execute("""
         INSERT OR REPLACE INTO daily_digests
-        (sub_id, digest_date, trend_text, highlights_json, watchlist_text, generated_at)
-        VALUES (?, ?, ?, ?, ?, ?);
-    """, (sub_id, date_str, trend_text, highlights_json, watchlist_text, now_str))
+        (sub_id, digest_date, trend_text, highlights_json, watchlist_text,
+         core_progress_json, tech_thread_text, further_reading_json, generated_at)
+        VALUES (?, ?, NULL, NULL, NULL, ?, ?, ?, ?);
+    """, (sub_id, date_str, core_progress_json, tech_thread_text, further_reading_json, now_str))
     conn.commit()
 
     digest_id = cursor.lastrowid

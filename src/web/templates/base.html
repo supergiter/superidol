@@ -75,7 +75,18 @@
                 <button class="modal-close" id="modal-close">&#xd7;</button>
             </div>
             <div class="modal-body">
-                <!-- 内容后续批次添加 -->
+                <label class="modal-label">关键词 <span class="modal-max">(最长 30 字)</span></label>
+                <input type="text" class="modal-input" id="modal-keyword" placeholder="输入订阅关键词，如：AI Agent" maxlength="30">
+                <div class="modal-char-count" id="modal-keyword-count">0 / 30</div>
+
+                <label class="modal-label">描述（可选）<span class="modal-max">(最长 200 字)</span></label>
+                <textarea class="modal-textarea" id="modal-desc" placeholder="简单描述你想看什么，如：不想看融资新闻和市场营销" maxlength="200" rows="3"></textarea>
+                <div class="modal-char-count" id="modal-desc-count">0 / 200</div>
+
+                <div class="modal-actions">
+                    <button class="modal-cancel" id="modal-cancel">取消</button>
+                    <button class="modal-create disabled" id="modal-create" disabled>创建订阅</button>
+                </div>
             </div>
         </div>
     </div>

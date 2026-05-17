@@ -163,14 +163,20 @@ def generate_daily_digest(subscription, contents, today, yesterday, weekday):
         weekday: str, 中文星期几（如"星期三"）
 
     Returns:
-        dict: {"trend_text": str, "highlights_json": str, "watchlist_text": str}
-    """
-    if not contents:
-        return {
-            "trend_text": "昨日无重要进展",
-            "highlights_json": "[]",
-            "watchlist_text": "",
+        dict: {
+            "core_progress": [{"point":..., "source":..., "title_ref":...}],
+            "tech_thread": str,
+            "further_reading": [{"item":..., "why_worth":...}]
         }
+    """
+    safe_default = {
+        "core_progress": [],
+        "tech_thread": "",
+        "further_reading": [],
+    }
+
+    if not contents:
+        return safe_default
 
     content_lines = []
     for i, c in enumerate(contents[:20], 1):
@@ -185,58 +191,27 @@ def generate_daily_digest(subscription, contents, today, yesterday, weekday):
         keyword=subscription.get("keyword", ""),
         description=subscription.get("description", ""),
         n=len(contents),
-        content_list="\n".join(content_lines),
+        contents_list="\n".join(content_lines),
     )
 
     try:
         raw = _call_llm(prompt, max_tokens=1500)
-        trend = ""
-        highlights = "[]"
-        watchlist = ""
-
-        parts = raw.split("\n")
-        current_section = None
-        trend_lines = []
-        highlight_lines = []
-        watchlist_lines = []
-
-        for line in parts:
-            line = line.strip()
-            if not line:
-                continue
-            if "趋势" in line and len(line) < 20:
-                current_section = "trend"
-                continue
-            elif "重点" in line and len(line) < 20:
-                current_section = "highlights"
-                continue
-            elif "值得关注" in line and len(line) < 20:
-                current_section = "watchlist"
-                continue
-
-            if current_section == "trend":
-                trend_lines.append(line)
-            elif current_section == "highlights":
-                highlight_lines.append(line)
-            elif current_section == "watchlist":
-                watchlist_lines.append(line)
-
-        trend = "\n".join(trend_lines).strip()
-        watchlist = "\n".join(watchlist_lines).strip()
-
-        import json as _json
-        hl_items = [re.sub(r"^[\d\-\*\•]\.?\s*", "", l) for l in highlight_lines if l]
-        highlights = _json.dumps(hl_items, ensure_ascii=False)
+        # 尝试直接解析 JSON
+        try:
+            result = json.loads(raw)
+        except json.JSONDecodeError:
+            # 尝试用正则提取 {...}
+            json_str = _extract_json(raw)
+            if json_str:
+                result = json.loads(json_str)
+            else:
+                raise ValueError(f"无法从 LLM 返回中提取 JSON: {raw[:200]}")
 
         return {
-            "trend_text": trend,
-            "highlights_json": highlights,
-            "watchlist_text": watchlist,
+            "core_progress": result.get("core_progress", []),
+            "tech_thread": result.get("tech_thread", ""),
+            "further_reading": result.get("further_reading", []),
         }
     except Exception as e:
-        logger.error(f"Digest generation error: {e}")
-        return {
-            "trend_text": "昨日无重要进展",
-            "highlights_json": "[]",
-            "watchlist_text": "",
-        }
+        logger.error(f"Digest generation error: {e} | raw first 300 chars: {raw[:300]}")
+        return safe_default

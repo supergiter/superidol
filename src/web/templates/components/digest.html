@@ -1,5 +1,5 @@
-<!-- 每日汇总卡片 -->
-{% if digest and (digest.trend_text or digest.highlights) %}
+<!-- 每日汇总卡片（兼容新旧两种 digest 结构） -->
+{% if digest and (digest.has_new_structure or digest.trend_text or digest.highlights) %}
 <div class="digest-card" data-sub-id="{{ sub_id }}">
     <div class="digest-header">
         <div class="digest-title">
@@ -14,6 +14,49 @@
     </div>
 
     <div class="digest-body">
+        {% if digest.has_new_structure %}
+        <!-- ===== 新结构：核心进展 + 技术脉络 + 延伸阅读 ===== -->
+        {% if digest.core_progress %}
+        <div class="digest-section">
+            <h4 class="section-title">核心进展</h4>
+            <ul class="highlight-list">
+                {% for item in digest.core_progress %}
+                <li class="highlight-item">
+                    <span class="bullet">&#x2022;</span>
+                    <span class="highlight-source">[{{ item.source }}]</span>
+                    <span class="highlight-text">{{ item.point }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if digest.tech_thread %}
+        <div class="digest-section">
+            <h4 class="section-title">技术脉络</h4>
+            <p class="section-text">{{ digest.tech_thread | normalize_bullets }}</p>
+        </div>
+        {% endif %}
+
+        {% if digest.further_reading %}
+        <div class="digest-section">
+            <h4 class="section-title">延伸阅读</h4>
+            <ul class="highlight-list">
+                {% for item in digest.further_reading %}
+                <li class="highlight-item">
+                    <span class="bullet">&#x2022;</span>
+                    <span class="highlight-text">
+                        {{ item.item }}
+                        <span class="highlight-reason">原因：{{ item.why_worth }}</span>
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <!-- ===== 旧结构：趋势 + 重点 + 值得关注 ===== -->
         {% if digest.trend_text %}
         <div class="digest-section">
             <h4 class="section-title">趋势</h4>
@@ -41,6 +84,7 @@
             <h4 class="section-title">值得关注</h4>
             <p class="section-text">{{ digest.watchlist_text | normalize_bullets }}</p>
         </div>
+        {% endif %}
         {% endif %}
     </div>
 </div>
