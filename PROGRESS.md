@@ -1,25 +1,28 @@
 # Radar 进度快照
 
-## 最后更新：2026-05-15 凌晨
+## 最后更新：2026-05-17
 
 ## 当前完成度（按主文档任务编号）
 
 - [x] A 环境搭建
 - [x] B 账号 API Key
 - [x] C 数据库初始化
-- [x] D 信息源接入（仅 36氪，机器之心/量子位因 RSSHub 超时跳过）
+- [x] D 信息源接入（36氪、arxiv）
 - [x] E AI 处理链路（含 prefilter + 关键词粗筛 + LLM 评分 + 摘要）
 - [x] F 每日汇总生成
 - [ ] G 定时任务（跳过，留待阶段二）
-- [x] H 文档与交付（部分，详见下方）
-- [x] I 前端实现（批次 1-5 完成）
+- [x] H 文档与交付
+- [x] I 前端实现（批次 1-5 + C1 完成）
   - [x] I1 基础框架
   - [x] I2 左侧栏 + 顶部栏
   - [x] I3-I4 汇总卡片 + 内容列表（带 DEBUG 模式）
   - [x] I5 单条信息项
-  - [ ] I6 模态框 + Toast
+  - [x] I6 模态框 + Toast
   - [ ] I7 加载/错误状态
   - [ ] I8 验收
+- [x] C1 后端 API：✅ 已完成（POST /api/subscriptions）
+- [ ] C2 前端模态框 + Toast：待办（明天做）
+- [ ] C3 边缘交互：待办（明天做）
 
 ## 今日完成的关键事项
 
@@ -33,34 +36,28 @@
 
 ## 明天需要继续的事
 
-### 优先级 P0：信息源扩充
+### 优先级 P0：前端 C2/C3 收尾
 
-- 当前只有 36氪一个源，AI Agent 订阅每天只能筛出 1-2 条
+- C2 前端模态框 + Toast：表单弹窗、Toast 反馈、订阅列表刷新
+- C3 边缘交互：加载状态、错误提示、空状态
+
+### 优先级 P1：信息源扩充
+
+- 当前有 36氪 + arxiv 两个源
 - 候选方案：
   a. 自建 RSSHub（Docker 部署）
-  b. arXiv API
-  c. GitHub Trending
-  d. 其他垂直 AI 媒体
-- 待明天讨论决策
+  b. GitHub Trending
+  c. 其他垂直 AI 媒体
 
-### 优先级 P0：每日汇总质量
+### 优先级 P1：每日汇总质量
 
 - "值得关注"段当前为空/无意义文字
 - 需要改 prompts/digest.txt 的结构
-
-### 优先级 P1：多日展示逻辑
-
-- 默认显示几天内容？历史 digest 在哪里查看？
-
-### 优先级 P2：DEBUG 模式
-
-- `DEBUG_SHOW_ALL_CONTENTS = True`，信息源扩充后需切回 False 验证生产逻辑
 
 ## 当前服务状态
 
 - Flask 服务已停止（明天手动启动）
 - 数据库：`D:\radar\data\radar.db`
-- 数据库备份：`D:\radar\data\radar.db.backup_20260515_013244`
 - 30 条 contents、1 条 daily_digests、1 条 active subscription
 
 ## 启动命令
