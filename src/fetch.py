@@ -1,4 +1,3 @@
-# 抓取入口：统一调用所有信息源，去重后存入数据库
 
 import sys
 import os
@@ -10,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from db import get_connection
 from sources.kr36 import fetch_kr36
+from sources.arxiv import fetch_arxiv
 
 # ===== 日志配置 =====
 LOG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs")
@@ -26,6 +26,7 @@ logger = logging.getLogger("fetch")
 # ===== 源列表（future-proof：后续加源只需 append） =====
 SOURCES = [
     ("kr36", fetch_kr36),
+    ("arxiv", fetch_arxiv),
 ]
 
 
