@@ -9,6 +9,18 @@
 本周（5/18-5/24）目标：跑通事件卡片版本。
 C2/C3 模态框 + 边缘交互：合并到新阶段一的整体规划中。
 
+## ✅ PRD v2 完成(5/18)
+
+事件卡片版本 PRD 已完成, 5 个文档产物已落地:
+
+1. ✅ prompts/events.txt - 事件聚类 prompt
+2. ✅ docs/01-project-spec.md - 新增 events 表 schema 章节
+3. ✅ docs/02-frontend-spec.md - 新增第十章事件卡片 UI 规范
+4. ✅ WEEK_PLAN.md - 周计划 + 工程纪律
+5. ✅ PROGRESS.md - 本进度更新
+
+明天(5/19)开始按 WEEK_PLAN 执行: 模块 1 + 模块 2 前半。
+
 ## 当前完成度（按主文档任务编号）
 
 - [x] A 环境搭建
