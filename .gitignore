@@ -15,3 +15,7 @@ __pycache__/
 # 数据与日志目录（本地生成）
 data/
 logs/
+
+# Hermes Agent 工具文件(不属于项目代码)
+.hermes/
+HERMES.md
