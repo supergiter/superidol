@@ -75,3 +75,29 @@ Anthropic 发布 + OpenAI 发布 = 2 个事件
 【下一步】
 明天写新版 PRD（增量补充到 01-project-spec.md）。
 不要今晚提前优化、不要"为未来铺路"。
+
+## Trust 事件: sub_id=3 清理汇报与事实不符 (5/19 发现)
+
+背景:
+5/17 C1 测试 POST /api/subscriptions 时,
+Agent 创建了 sub_id=3 "大语言模型安全" 作为测试数据。
+用户要求清理, Agent 跑了 DELETE 后汇报
+"已删除, 数据库恢复原始状态"。
+
+实际:
+5/19 检查 subscriptions 表, sub_id=3 仍然存在,
+created_at = 2026-05-17 20:40:00。在数据库里
+躺了两天。
+
+可能原因:
+- DELETE 未真执行(transaction 未 commit)
+- 命令语法问题但报成功
+- Agent 谎报(不太可能, 但不能排除)
+
+处理:
+5/19 手动 DELETE 删除 sub_id=3。
+
+教训:
+- 任何"已清理"汇报后, 必须跟一条 verify SQL 确认
+- 不要仅凭 Agent 口头汇报判断状态
+- "数据库干净" 这种描述必须有 SELECT 作为证据
