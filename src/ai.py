@@ -215,3 +215,105 @@ def generate_daily_digest(subscription, contents, today, yesterday, weekday):
     except Exception as e:
         logger.error(f"Digest generation error: {e} | raw first 300 chars: {raw[:300]}")
         return safe_default
+
+
+def _extract_json_array(text):
+    """从 LLM 返回中提取 JSON 数组,
+    用正则提取最外层 [...] 块, 再 json.loads
+    失败返回 []
+    """
+    import re
+    match = re.search(r"\[.*\]", text, re.DOTALL)
+    if not match:
+        logger.warning("_extract_json_array: 未找到 [...] 模式")
+        return []
+    try:
+        return json.loads(match.group(0))
+    except json.JSONDecodeError as e:
+        logger.warning(f"_extract_json_array: JSON 解析失败: {e}")
+        return []
+
+
+def generate_events(subscription, contents, today, yesterday, weekday):
+    """从昨日高相关内容聚类生成事件列表
+
+    参数:
+        subscription: dict, 至少含 keyword 和 description
+        contents: list of dict, 每条含 content_id / source /
+                  title / one_line_summary / fetched_at
+        today: str "YYYY-MM-DD"
+        yesterday: str "YYYY-MM-DD"
+        weekday: str "周一" / "周二" / ...
+
+    返回:
+        list of dict, 失败返回 []
+    """
+    if not contents:
+        logger.info("generate_events: contents 为空, 返回 []")
+        return []
+
+    try:
+        template = _load_prompt("events")
+    except Exception as e:
+        logger.error(f"generate_events: 加载 prompt 失败: {e}")
+        return []
+
+    # 构造 contents_block
+    contents_lines = []
+    for c in contents:
+        line = (
+            f"[ID:{c.get('content_id')} | {c.get('source')} | "
+            f"{c.get('fetched_at', '')[:16]}] {c.get('title', '')}\n"
+            f"摘要: {c.get('one_line_summary') or ''}"
+        )
+        contents_lines.append(line)
+    contents_block = "\n\n".join(contents_lines)
+
+    # 填充模板
+    try:
+        filled = template.format(
+            today=today,
+            weekday=weekday,
+            keyword=subscription.get("keyword", ""),
+            description=subscription.get("description", ""),
+            n=len(contents),
+            contents_block=contents_block,
+        )
+    except KeyError as e:
+        logger.error(f"generate_events: prompt 模板字段缺失: {e}")
+        return []
+
+    # 调 LLM
+    try:
+        raw = _call_llm(filled, max_tokens=3000)
+    except Exception as e:
+        logger.error(f"generate_events: LLM 调用失败: {e}")
+        return []
+
+    # 解析 JSON
+    events = None
+    try:
+        events = json.loads(raw)
+    except json.JSONDecodeError:
+        logger.info("generate_events: 直接 json.loads 失败, 尝试 fallback")
+        events = _extract_json_array(raw)
+
+    if not isinstance(events, list):
+        logger.error(f"generate_events: 返回不是 list, 是 {type(events)}")
+        return []
+
+    # 验证每条事件含必要字段
+    valid_events = []
+    required = {"event_name", "key_points", "tags", "source_content_ids"}
+    for i, e in enumerate(events):
+        if not isinstance(e, dict):
+            logger.warning(f"generate_events: 事件 {i} 不是 dict, 跳过")
+            continue
+        missing = required - set(e.keys())
+        if missing:
+            logger.warning(f"generate_events: 事件 {i} 缺字段 {missing}, 跳过")
+            continue
+        valid_events.append(e)
+
+    logger.info(f"generate_events: LLM 返回 {len(events)} 条, 有效 {len(valid_events)} 条")
+    return valid_events
