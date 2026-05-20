@@ -159,7 +159,27 @@
     });
   }
 
-  // ============ 事件绑定 ============
+  function initEventCardToggle() {
+   var cards = document.querySelectorAll('.event-card');
+   if (!cards.length) return;
+   cards.forEach(function (card) {
+     card.addEventListener('click', function () {
+       var expand = card.querySelector('.event-expand');
+       var indicator = card.querySelector('.event-toggle-indicator');
+       if (!expand || !indicator) return;
+       var isHidden = expand.hasAttribute('hidden');
+       if (isHidden) {
+         expand.removeAttribute('hidden');
+         indicator.innerHTML = '&#x25be;';
+       } else {
+         expand.setAttribute('hidden', '');
+         indicator.innerHTML = '&#x25b8;';
+       }
+     });
+   });
+ }
+
+ // ============ 事件绑定 ============
   function bindEvents() {
     var themeBtn = document.getElementById('theme-toggle');
     if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
@@ -183,6 +203,7 @@
     initTheme();
     bindEvents();
     initDigestToggle();
+    initEventCardToggle();
     updateCreateButton();
   }
 

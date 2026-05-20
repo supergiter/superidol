@@ -9,8 +9,17 @@
     <button class="btn-primary btn-large" id="btn-create-first-sub">+ 创建第一个订阅</button>
 </div>
 {% else %}
-<!-- 每日汇总卡片 -->
-{% include "components/digest.html" %}
+{# 事件卡片区(阶段一收尾) #}
+{% if events %}
+<div class="event-date-header">
+ 📅; {{ events[0].event_date }} &middot; {{ events|length }} 个事件
+</div>
+{% for event in events %}
+  {% include "components/event_card.html" %}
+{% endfor %}
+{% else %}
+<div class="empty-events">今日暂无事件</div>
+{% endif %}
 
 <!-- 内容列表标题栏 -->
 <div class="content-list-header">
