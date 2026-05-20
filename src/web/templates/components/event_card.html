@@ -1,0 +1,37 @@
+<!-- 事件卡片(阶段一收尾) -->
+<!-- 接收 Jinja2 上下文: event(单个事件 dict) -->
+<div class="event-card" data-event-id="{{ event.event_id }}">
+    <!-- 第一行: 标签 chips + 展开指示符 -->
+    <div class="event-row event-row-tags">
+        <div class="event-chips">
+            {% for tag in event.tags %}
+            <span class="event-chip">{{ tag }}</span>
+            {% endfor %}
+        </div>
+        <span class="event-toggle-indicator">&#x25b8;</span>
+    </div>
+    <!-- 第二行: 事件标题 -->
+    <h3 class="event-title">{{ event.event_name }}</h3>
+    <!-- 第三行: 关键信息点 -->
+    <div class="event-points">
+        {% for point in event.key_points %}
+        <div class="event-point">
+            <span class="event-point-bullet">&#x2022;</span>
+            <span class="event-point-text">{{ point }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <!-- 第四行: 来源 + 日期 -->
+    <div class="event-meta">
+        <span class="event-sources">来源: {{ event.source_content_ids | length }} 条</span>
+        <span class="event-date">{{ event.event_date }}</span>
+    </div>
+    <!-- 展开区(默认隐藏, JS 控制) -->
+    <div class="event-expand" hidden>
+        <div class="event-expand-title">支撑来源 ({{ event.source_content_ids | length }} 条)</div>
+        <div class="event-expand-list">
+            <!-- 集成时填充真实来源 -->
+            <div class="event-expand-placeholder">来源详情将在集成时显示</div>
+        </div>
+    </div>
+</div>
