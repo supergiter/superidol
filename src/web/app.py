@@ -224,6 +224,42 @@ def _get_subscription_contents(sub_id):
 
     return contents
 
+def _get_today_events(sub_id):
+    """获取指定订阅当前的事件列表(is_current=1)
+    按 importance_score DESC, event_id ASC 排序
+    JSON 字段已解析为 list
+    """
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT event_id, event_name, key_points_json, tags_json,
+               source_content_ids, cluster_reason, event_date,
+               importance_score, generated_at
+        FROM events
+        WHERE sub_id = ? AND is_current = 1
+        ORDER BY importance_score DESC, event_id ASC;
+    """, (sub_id,))
+    rows = cursor.fetchall()
+    conn.close()
+
+    events = []
+    for row in rows:
+        e = dict(row)
+        try:
+            e["key_points"] = json.loads(e.get("key_points_json", "[]") or "[]")
+        except (json.JSONDecodeError, TypeError):
+            e["key_points"] = []
+        try:
+            e["tags"] = json.loads(e.get("tags_json", "[]") or "[]")
+        except (json.JSONDecodeError, TypeError):
+            e["tags"] = []
+        try:
+            e["source_content_ids"] = json.loads(e.get("source_content_ids", "[]") or "[]")
+        except (json.JSONDecodeError, TypeError):
+            e["source_content_ids"] = []
+        events.append(e)
+    return events
+
 
 # ============ 路由 ============
 
@@ -244,6 +280,7 @@ def subscription_page(sub_id):
     current_sub = _get_subscription(sub_id)
     digest = _get_latest_digest(sub_id) if current_sub else None
     contents = _get_subscription_contents(sub_id) if current_sub else []
+    events = _get_today_events(sub_id) if current_sub else []
     return render_template(
         "index.html",
         subscriptions=subs,
@@ -251,6 +288,7 @@ def subscription_page(sub_id):
         sub_id=sub_id,
         digest=digest,
         contents=contents,
+        events=events,
         debug_mode=DEBUG_SHOW_ALL_CONTENTS
     )
 
